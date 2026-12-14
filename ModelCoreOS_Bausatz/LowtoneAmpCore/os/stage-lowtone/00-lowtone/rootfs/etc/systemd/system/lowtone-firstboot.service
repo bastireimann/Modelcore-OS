@@ -1,0 +1,15 @@
+# LOWTONE ModelCore OS - einmalig beim allerersten Start: Datenpartition anlegen, Schreibschutz an
+[Unit]
+Description=LOWTONE: erster Start (Datenpartition, Schreibschutz)
+After=local-fs.target regenerate_ssh_host_keys.service
+Before=modelcore.service
+ConditionPathExists=!/etc/lowtone/firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/opt/lowtone/bin/lowtone-firstboot
+StandardOutput=journal+console
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

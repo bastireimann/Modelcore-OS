@@ -1,0 +1,59 @@
+#!/bin/bash
+# LOWTONE ModelCore OS - erster Start (einmalig, Dienst lowtone-firstboot.service)
+#  1. Rest der SD-Karte wird Datenpartition "LTDATA" (ext4)
+#  2. Heimatordner, Bluetooth-Kopplungen, WLAN, Logs und Absturzberichte ziehen dorthin um
+#  3. Schreibschutz fuer das System an (overlayroot) - Stromausfall / Stecker ziehen schadet nicht mehr
+#  4. Neustart
+set -euo pipefail
+U="@USER@"
+log() { echo "[lowtone-firstboot] $*"; }
+
+ROOTPART="$(findmnt -no SOURCE /)"
+DISK="/dev/$(lsblk -no PKNAME "$ROOTPART")"
+log "System auf $ROOTPART (Karte $DISK)"
+
+# ------------------------------------------------------------------ 1. Datenpartition
+if ! blkid -L LTDATA >/dev/null 2>&1; then
+    log "lege Datenpartition an ..."
+    echo ',,L' | sfdisk --append --no-reread --quiet "$DISK"
+    partx -a "$DISK" 2>/dev/null || partprobe "$DISK" || true
+    udevadm settle
+    PART="$(lsblk -lnpo NAME,TYPE "$DISK" | awk '$2=="part"{p=$1} END{print p}')"
+    [ "$PART" != "$ROOTPART" ] || { log "!!! neue Partition nicht gefunden"; exit 1; }
+    mkfs.ext4 -F -q -L LTDATA -m 1 "$PART"
+    udevadm settle
+fi
+mkdir -p /data
+mountpoint -q /data || mount LABEL=LTDATA /data
+log "Datenpartition: $(df -h --output=size /data | tail -1 | xargs)"
+
+# ------------------------------------------------------------------ 2. umziehen
+mkdir -p /data/.lowtone
+move_in() {  # move_in <Systemordner> <Name auf /data>
+    local src="$1" dst="/data/$2"
+    if [ ! -e "/data/.lowtone/$2" ]; then
+        mkdir -p "$dst"
+        [ -d "$src" ] && cp -a "$src/." "$dst/"
+        touch "/data/.lowtone/$2"
+        log "   $src -> $dst"
+    fi
+}
+move_in "/home/$U" home
+move_in /var/lib/bluetooth bluetooth
+move_in /etc/NetworkManager/system-connections network
+move_in /var/log/journal journal
+move_in /var/lib/systemd/coredump coredump
+chown "$U:$U" /data/home
+chmod 700 /data/bluetooth /data/network
+chmod 2755 /data/journal 2>/dev/null || true
+sync
+
+# ------------------------------------------------------------------ 3. Schreibschutz
+CMDLINE=/boot/firmware/cmdline.txt
+grep -q "overlayroot=" "$CMDLINE" || sed -i 's/^/overlayroot=tmpfs:recurse=0 /' "$CMDLINE"   # recurse=0: /data bleibt beschreibbar
+mkdir -p /etc/lowtone
+date > /etc/lowtone/firstboot-done
+systemctl disable lowtone-firstboot.service >/dev/null 2>&1 || true
+sync
+log "fertig - Neustart"
+systemctl --no-block reboot

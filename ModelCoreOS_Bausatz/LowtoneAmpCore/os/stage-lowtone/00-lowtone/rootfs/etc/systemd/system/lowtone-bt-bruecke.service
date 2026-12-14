@@ -1,0 +1,12 @@
+[Unit]
+Description=LOWTONE: Bluetooth-Bruecke Handy-App <-> ModelCore
+After=bluetooth.service
+Wants=bluetooth.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/bin/lowtone-bt-bruecke.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

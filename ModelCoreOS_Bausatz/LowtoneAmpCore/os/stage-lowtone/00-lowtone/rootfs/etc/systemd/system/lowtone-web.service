@@ -1,0 +1,13 @@
+[Unit]
+Description=LOWTONE ModelCore Weboberflaeche (Port 80)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/share/lowtone-web/lowtone-web.py
+Restart=always
+RestartSec=3
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

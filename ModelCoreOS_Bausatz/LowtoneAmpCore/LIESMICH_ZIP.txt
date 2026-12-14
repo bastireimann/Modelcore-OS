@@ -1,0 +1,15 @@
+LOWTONE ModelCore OS + Bluetooth-Fixes (13.12.2026)
+====================================================
+Diesen Ordner LowtoneAmpCore ueber den bestehenden Ordner LowtoneAmpCore entpacken
+(Desktop\LOWTONE AUDIO\3 ModelCore und Ampreconstructor\LowtoneAmpCore).
+Nichts anderes wird ueberschrieben.
+
+Neu:       os\   (ModelCore OS bauen, auf Karte schreiben am Mac, Anleitung: os\LIESMICH_OS.txt)
+Geaendert: lowtone-bt-bruecke.py   (loggt bei Trennung Dauer, Datenmenge, Grund)
+           BOX_EINRICHTEN.sh       (Hotspot auf 5 GHz)
+           BOX_WERKZEUGE.bat       (neue Punkte B, 9, A, W, S, L)
+
+Reihenfolge:
+  1. BOX_WERKZEUGE.bat -> B   Bluetooth-Bruecke + 5-GHz-Hotspot auf die laufende Box
+  2. BOX_WERKZEUGE.bat -> 9   ModelCore OS auf dem Pi bauen (zu Hause, ca. 1 Stunde)
+  3. Mac: os/MODELCORE_OS_AUF_KARTE_MAC.command  -> Abbild auf zweite SD-Karte

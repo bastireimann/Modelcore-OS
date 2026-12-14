@@ -1,0 +1,34 @@
+#!/bin/bash
+# LOWTONE ModelCore OS - startet ModelCore im Vollbild (cage), mit oder ohne Bildschirm.
+# Laeuft als Dienst modelcore.service. Meldungen: journalctl -u modelcore
+
+# Programm: ein neueres, auf der Box selbst gebautes ModelCore (BAUEN_LINUX.sh) hat Vorrang
+BIN=/opt/lowtone/ModelCore
+OWN="$HOME/LOWTONE/ModelCore/ModelCore"
+if [ -x "$OWN" ] && [ "$OWN" -nt "$BIN" ]; then
+    BIN="$OWN"
+fi
+echo "[modelcore] Programm: $BIN"
+
+# Bildschirm angeschlossen? Sonst virtueller Bildschirm (Bedienung per Handy / Browser)
+SCREEN=no
+for S in /sys/class/drm/card*-*/status; do
+    [ -r "$S" ] && [ "$(cat "$S")" = "connected" ] && SCREEN=yes
+done
+if [ "$SCREEN" = no ]; then
+    export WLR_BACKENDS=headless
+    export WLR_RENDERER=pixman
+    echo "[modelcore] kein Bildschirm - virtueller Bildschirm"
+fi
+export WLR_LIBINPUT_NO_DEVICES=1     # auch ohne Maus / Touch starten
+export XCURSOR_SIZE=24
+
+# kurz auf das Audio-Interface warten (USB-Interface braucht nach dem Einschalten etwas)
+for _ in $(seq 1 20); do
+    grep -qiE "usb|scarlett|focusrite|pisound" /proc/asound/cards 2>/dev/null && break
+    sleep 1
+done
+sleep 1
+echo "[modelcore] Soundkarten: $(grep -o '\[.*\]' /proc/asound/cards | tr -d '[]' | xargs | sed 's/ \+/ | /g')"
+
+exec cage -s -d -- "$BIN"

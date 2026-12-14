@@ -1,0 +1,70 @@
+#!/bin/bash
+# LOWTONE ModelCore OS - Wartung
+#   lowtone-wartung status          Schreibschutz, Datenpartition, Dienste, Hotspot
+#   lowtone-wartung an              Wartungsmodus: System beschreibbar (apt, Updates) -> Neustart
+#   lowtone-wartung aus             Schreibschutz wieder an -> Neustart
+#   lowtone-wartung hotspot 2g|5g   Hotspot-Band (5g = Standard, stoert Bluetooth nicht)
+#
+# Amps, Einstellungen, Presets, Kopplungen, WLAN und Logs liegen auf der Datenpartition und
+# bleiben IMMER erhalten - der Schreibschutz betrifft nur das System selbst.
+set -euo pipefail
+CMDLINE=/boot/firmware/cmdline.txt
+OVL="overlayroot=tmpfs:recurse=0"
+
+need_root() { [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"; }
+active_now()  { grep -q "overlayroot=" /proc/cmdline && findmnt -no FSTYPE / | grep -q overlay; }
+active_conf() { grep -q "overlayroot=" "$CMDLINE"; }
+
+reboot_now() {
+    echo "Neustart in 3 Sekunden ..."
+    sync; sleep 3; systemctl reboot
+}
+
+case "${1:-status}" in
+status)
+    echo
+    if active_now; then echo "Schreibschutz:   AN  (System ist geschuetzt)"; else echo "Schreibschutz:   AUS (Wartungsmodus - System beschreibbar)"; fi
+    if active_conf; then echo "nach Neustart:   AN"; else echo "nach Neustart:   AUS"; fi
+    if mountpoint -q /data; then
+        echo "Datenpartition:  $(df -h --output=used,size /data | tail -1 | awk '{print $1 " von " $2 " belegt"}')"
+    else
+        echo "Datenpartition:  !!! nicht eingehaengt"
+    fi
+    for S in modelcore lowtone-web lowtone-bt-bruecke lowtone-midi-bt; do
+        printf "%-20s %s\n" "$S:" "$(systemctl is-active "$S" 2>/dev/null || true)"
+    done
+    BAND="$(nmcli -g 802-11-wireless.band connection show LOWTONE-Hotspot 2>/dev/null || true)"
+    case "$BAND" in a) echo "Hotspot:         5 GHz" ;; bg) echo "Hotspot:         2,4 GHz" ;; *) echo "Hotspot:         -" ;; esac
+    echo "Absturzberichte: $(coredumpctl list --no-legend 2>/dev/null | wc -l)  (coredumpctl list)"
+    echo
+    ;;
+an)
+    need_root "$@"
+    sed -i "s/overlayroot=[^ ]* //" "$CMDLINE"
+    echo "Wartungsmodus an: nach dem Neustart ist das System beschreibbar (z. B. sudo apt upgrade)."
+    echo "Danach unbedingt:  lowtone-wartung aus"
+    reboot_now
+    ;;
+aus)
+    need_root "$@"
+    grep -q "overlayroot=" "$CMDLINE" || sed -i "s/^/$OVL /" "$CMDLINE"
+    echo "Schreibschutz an."
+    reboot_now
+    ;;
+hotspot)
+    need_root "$@"
+    case "${2:-}" in
+        5g) nmcli connection modify LOWTONE-Hotspot 802-11-wireless.band a 802-11-wireless.channel 36 ;;
+        2g) nmcli connection modify LOWTONE-Hotspot 802-11-wireless.band bg 802-11-wireless.channel 6 ;;
+        *) echo "lowtone-wartung hotspot 2g|5g"; exit 1 ;;
+    esac
+    echo "Hotspot umgestellt (gilt beim naechsten Einschalten des Hotspots)."
+    if nmcli -t -f NAME connection show --active | grep -qx LOWTONE-Hotspot; then
+        nmcli connection up LOWTONE-Hotspot >/dev/null && echo "Hotspot neu gestartet."
+    fi
+    ;;
+*)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

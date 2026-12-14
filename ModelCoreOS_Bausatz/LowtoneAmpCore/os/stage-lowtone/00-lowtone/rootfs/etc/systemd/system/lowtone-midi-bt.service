@@ -1,0 +1,13 @@
+[Unit]
+Description=LOWTONE: Bluetooth-MIDI-Pedal verbunden halten
+After=bluetooth.service
+Wants=bluetooth.service
+ConditionPathExists=/home/@USER@/LOWTONE/midi_bt.conf
+
+[Service]
+ExecStart=/usr/local/bin/lowtone-midi-bt.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

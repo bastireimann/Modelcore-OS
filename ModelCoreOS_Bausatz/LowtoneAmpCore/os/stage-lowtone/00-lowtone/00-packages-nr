@@ -1,0 +1,17 @@
+# LOWTONE ModelCore OS - zusaetzlich zum Lite-System
+# Kiosk: ModelCore ohne Desktop im Vollbild (mit oder ohne Bildschirm)
+cage
+xwayland
+fonts-dejavu-core
+# Bluetooth-Bruecke und Weboberflaeche
+python3-dbus
+python3-gi
+# Schreibschutz, Datenpartition, Absturzberichte
+overlayroot
+fdisk
+e2fsprogs
+systemd-coredump
+# Werkzeuge
+alsa-utils
+rfkill
+tmux
