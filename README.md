@@ -46,7 +46,7 @@ Oder von Hand
   3. Karte in den Pi, einschalten. Der erste Start legt die Datenpartition an und startet
      einmal neu (ca. 1 Minute). Danach laeuft ModelCore.
 
-Wartung (per SSH, ssh basti@modelcore.local)
+Wartung (per SSH, ssh usr@modelcore.local)
   lowtone-wartung status          Schreibschutz, Datenpartition, Dienste, Hotspot
   lowtone-wartung an              Wartungsmodus: System beschreibbar (z. B. sudo apt upgrade)
   lowtone-wartung aus             Schreibschutz wieder an
